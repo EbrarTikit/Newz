@@ -10,14 +10,26 @@ class NewsRepositoryImpl @Inject constructor(
     private val api: NewsApiService
 ) : NewsRepository {
 
-    override suspend fun getNews(
+    override suspend fun getTopHeadlines(page: Int): NewsResponseDto {
+        val response = api.getTopHeadlines(
+            pageSize = PAGE_SIZE,
+            page = page,
+            apiKey = BuildConfig.NEWS_API_KEY
+        )
+        if (response.status != "ok") {
+            throw Exception(response.message ?: "API error: ${response.code}")
+        }
+        return response
+    }
+
+    override suspend fun searchNews(
         query: String,
         from: String?,
         to: String?,
         sortBy: String?,
         page: Int
     ): NewsResponseDto {
-        return api.getEverything(
+        val response = api.getEverything(
             query = query,
             from = from,
             to = to,
@@ -26,5 +38,9 @@ class NewsRepositoryImpl @Inject constructor(
             page = page,
             apiKey = BuildConfig.NEWS_API_KEY
         )
+        if (response.status != "ok") {
+            throw Exception(response.message ?: "API error: ${response.code}")
+        }
+        return response
     }
 }

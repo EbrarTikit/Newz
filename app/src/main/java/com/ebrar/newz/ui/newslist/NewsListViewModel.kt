@@ -2,7 +2,6 @@ package com.ebrar.newz.ui.newslist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ebrar.newz.data.local.entity.FavoriteArticleEntity
 import com.ebrar.newz.data.mapper.toDomain
 import com.ebrar.newz.data.mapper.toEntity
 import com.ebrar.newz.data.repository.FavoriteRepository
@@ -21,13 +20,14 @@ data class NewsListUiState(
     val articles: List<Article> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
-    val query: String = "android",
+    val query: String = "",
     val sortBy: String = "publishedAt",
     val fromDate: String? = null,
     val toDate: String? = null,
     val currentPage: Int = 1,
     val canLoadMore: Boolean = true,
-    val favoriteUrls: Set<String> = emptySet()
+    val favoriteUrls: Set<String> = emptySet(),
+    val isSearchMode: Boolean = false
 )
 
 @HiltViewModel
@@ -42,7 +42,7 @@ class NewsListViewModel @Inject constructor(
 
     init {
         observeFavorites()
-        loadNews()
+        loadTopHeadlines()
     }
 
     private fun observeFavorites() {
@@ -53,24 +53,51 @@ class NewsListViewModel @Inject constructor(
         }
     }
 
-    fun loadNews() {
+    private fun loadTopHeadlines(page: Int = 1) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val response = getNewsUseCase(
-                    query = _uiState.value.query,
+                val response = getNewsUseCase.getTopHeadlines(page)
+                val articles = response.articles?.map { it.toDomain() } ?: emptyList()
+                _uiState.update {
+                    it.copy(
+                        articles = if (page == 1) articles else it.articles + articles,
+                        isLoading = false,
+                        currentPage = page,
+                        canLoadMore = articles.size >= 20,
+                        isSearchMode = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isLoading = false, error = e.message) }
+            }
+        }
+    }
+
+    private fun searchNews(page: Int = 1) {
+        val query = _uiState.value.query.trim()
+        if (query.isBlank()) {
+            loadTopHeadlines()
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+            try {
+                val response = getNewsUseCase.search(
+                    query = query,
                     from = _uiState.value.fromDate,
                     to = _uiState.value.toDate,
                     sortBy = _uiState.value.sortBy,
-                    page = 1
+                    page = page
                 )
                 val articles = response.articles?.map { it.toDomain() } ?: emptyList()
                 _uiState.update {
                     it.copy(
-                        articles = articles,
+                        articles = if (page == 1) articles else it.articles + articles,
                         isLoading = false,
-                        currentPage = 1,
-                        canLoadMore = articles.size >= 20
+                        currentPage = page,
+                        canLoadMore = articles.size >= 20,
+                        isSearchMode = true
                     )
                 }
             } catch (e: Exception) {
@@ -81,29 +108,11 @@ class NewsListViewModel @Inject constructor(
 
     fun loadMore() {
         if (_uiState.value.isLoading || !_uiState.value.canLoadMore) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            try {
-                val nextPage = _uiState.value.currentPage + 1
-                val response = getNewsUseCase(
-                    query = _uiState.value.query,
-                    from = _uiState.value.fromDate,
-                    to = _uiState.value.toDate,
-                    sortBy = _uiState.value.sortBy,
-                    page = nextPage
-                )
-                val newArticles = response.articles?.map { it.toDomain() } ?: emptyList()
-                _uiState.update {
-                    it.copy(
-                        articles = it.articles + newArticles,
-                        isLoading = false,
-                        currentPage = nextPage,
-                        canLoadMore = newArticles.size >= 20
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isLoading = false, error = e.message) }
-            }
+        val nextPage = _uiState.value.currentPage + 1
+        if (_uiState.value.isSearchMode) {
+            searchNews(nextPage)
+        } else {
+            loadTopHeadlines(nextPage)
         }
     }
 
@@ -112,17 +121,21 @@ class NewsListViewModel @Inject constructor(
     }
 
     fun onSearch() {
-        loadNews()
+        searchNews()
     }
 
     fun onSortChange(sortBy: String) {
         _uiState.update { it.copy(sortBy = sortBy) }
-        loadNews()
+        if (_uiState.value.isSearchMode) {
+            searchNews()
+        }
     }
 
     fun onDateRangeChange(from: String?, to: String?) {
         _uiState.update { it.copy(fromDate = from, toDate = to) }
-        loadNews()
+        if (_uiState.value.isSearchMode) {
+            searchNews()
+        }
     }
 
     fun toggleFavorite(article: Article) {

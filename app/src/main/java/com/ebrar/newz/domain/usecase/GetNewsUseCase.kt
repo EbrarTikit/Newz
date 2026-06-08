@@ -7,13 +7,17 @@ import javax.inject.Inject
 class GetNewsUseCase @Inject constructor(
     private val repository: NewsRepository
 ) {
-    suspend operator fun invoke(
+    suspend fun getTopHeadlines(page: Int = 1): NewsResponseDto {
+        return repository.getTopHeadlines(page)
+    }
+
+    suspend fun search(
         query: String,
         from: String? = null,
         to: String? = null,
         sortBy: String? = null,
         page: Int = 1
     ): NewsResponseDto {
-        return repository.getNews(query, from, to, sortBy, page)
+        return repository.searchNews(query, from, to, sortBy, page)
     }
 }
