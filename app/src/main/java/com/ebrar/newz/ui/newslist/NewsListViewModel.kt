@@ -76,15 +76,17 @@ class NewsListViewModel @Inject constructor(
 
     private fun searchNews(page: Int = 1) {
         val query = _uiState.value.query.trim()
-        if (query.isBlank()) {
+        val hasDateFilter = _uiState.value.fromDate != null || _uiState.value.toDate != null
+        if (query.isBlank() && !hasDateFilter) {
             loadTopHeadlines()
             return
         }
+        val searchQuery = query.ifBlank { "news" }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val response = getNewsUseCase.search(
-                    query = query,
+                    query = searchQuery,
                     from = _uiState.value.fromDate,
                     to = _uiState.value.toDate,
                     sortBy = _uiState.value.sortBy,
@@ -133,9 +135,7 @@ class NewsListViewModel @Inject constructor(
 
     fun onDateRangeChange(from: String?, to: String?) {
         _uiState.update { it.copy(fromDate = from, toDate = to) }
-        if (_uiState.value.isSearchMode) {
-            searchNews()
-        }
+        searchNews()
     }
 
     fun toggleFavorite(article: Article) {
