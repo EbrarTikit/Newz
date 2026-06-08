@@ -29,6 +29,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ebrar.newz.ui.newsdetail.components.DescriptionTab
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.ebrar.newz.ui.newsdetail.components.SourceTab
 import com.ebrar.newz.ui.theme.FavoriteYellow
 import com.ebrar.newz.ui.theme.ScreenPadding
@@ -85,7 +88,7 @@ fun NewsDetailScreen(
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "Published On: ${article.publishedAt.orEmpty()}",
+                text = "Published On: ${formatPublishedDate(article.publishedAt)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -132,5 +135,16 @@ fun NewsDetailScreen(
                 SourceTab(url = article.url, modifier = Modifier.fillMaxSize())
             }
         }
+    }
+}
+
+private fun formatPublishedDate(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    return try {
+        val parsed = ZonedDateTime.parse(raw)
+        val formatter = DateTimeFormatter.ofPattern("h:mm a, MMM d, yyyy", Locale.ENGLISH)
+        parsed.format(formatter)
+    } catch (_: Exception) {
+        raw
     }
 }
