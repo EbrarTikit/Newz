@@ -26,6 +26,16 @@ import coil.compose.AsyncImage
 import com.ebrar.newz.domain.model.Article
 import com.ebrar.newz.ui.theme.CardShape
 
+private fun buildFullDescription(article: Article): String {
+    val description = article.description.orEmpty()
+    val content = article.content?.replace(Regex("\\[\\+\\d+ chars]"), "")?.trim().orEmpty()
+    return when {
+        content.length > description.length -> content
+        description.isNotBlank() -> description
+        else -> content
+    }
+}
+
 @Composable
 fun DescriptionTab(
     article: Article,
@@ -69,7 +79,7 @@ fun DescriptionTab(
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = article.content ?: article.description.orEmpty(),
+            text = buildFullDescription(article),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground
         )
