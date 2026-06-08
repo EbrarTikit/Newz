@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ebrar.newz.domain.model.Article
@@ -58,7 +59,7 @@ fun NewsListScreen(
 
     LaunchedEffect(shouldLoadMore) {
         snapshotFlow { shouldLoadMore }.collect { load ->
-            if (load && !uiState.isLoading && uiState.canLoadMore) {
+            if (load && !uiState.isLoading && uiState.canLoadMore && uiState.articles.isNotEmpty()) {
                 viewModel.loadMore()
             }
         }
@@ -109,33 +110,63 @@ fun NewsListScreen(
             }
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            itemsIndexed(
-                items = uiState.articles,
-                key = { index, article -> "${article.url}_$index" }
-            ) { _, article ->
-                NewsListItem(
-                    article = article,
-                    isFavorite = uiState.favoriteUrls.contains(article.url),
-                    onClick = { onArticleClick(article) },
-                    onFavoriteClick = { viewModel.toggleFavorite(article) }
-                )
-            }
-            if (uiState.isLoading) {
-                item {
-                    Box(
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                uiState.isLoading && uiState.articles.isEmpty() -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+                uiState.error != null && uiState.articles.isEmpty() -> {
+                    Text(
+                        text = uiState.error.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
+                            .align(Alignment.Center)
+                            .padding(32.dp)
+                    )
+                }
+                !uiState.isLoading && uiState.articles.isEmpty() -> {
+                    Text(
+                        text = "No articles found",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+                else -> {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CircularProgressIndicator()
+                        itemsIndexed(
+                            items = uiState.articles,
+                            key = { index, article -> "${article.url}_$index" }
+                        ) { _, article ->
+                            NewsListItem(
+                                article = article,
+                                isFavorite = uiState.favoriteUrls.contains(article.url),
+                                onClick = { onArticleClick(article) },
+                                onFavoriteClick = { viewModel.toggleFavorite(article) }
+                            )
+                        }
+                        if (uiState.isLoading) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
                     }
                 }
             }
