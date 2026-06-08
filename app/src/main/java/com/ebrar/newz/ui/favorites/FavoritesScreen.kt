@@ -88,22 +88,33 @@ fun FavoritesScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(
-                items = uiState.articles,
-                key = { it.url }
-            ) { article ->
-                NewsListItem(
-                    article = article,
-                    isFavorite = true,
-                    onClick = { onArticleClick(article) },
-                    onFavoriteClick = { viewModel.removeFavorite(article) }
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (uiState.articles.isEmpty()) {
+                Text(
+                    text = "No favorites yet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center)
                 )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = uiState.articles,
+                        key = { it.url }
+                    ) { article ->
+                        NewsListItem(
+                            article = article,
+                            isFavorite = true,
+                            onClick = { onArticleClick(article) },
+                            onFavoriteClick = { viewModel.removeFavorite(article) }
+                        )
+                    }
+                }
             }
         }
     }
